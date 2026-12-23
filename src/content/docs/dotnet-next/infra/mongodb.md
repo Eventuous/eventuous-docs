@@ -246,3 +246,14 @@ public class MyBookingsProjection : MongoProjection<MyBookings> {
 MongoDB projection is an event handler, so it can be added to a subscription using the `AddEventHandler` extension of the subscription builder.
 
 You can find examples of adding handlers to subscriptions in the [subscription documentation](../../subscriptions/sub-base#registration).
+
+## Lease store
+
+The package also provides `MongoLeaseStore`, an `ILeaseStore` implementation used by [active-passive subscriptions](../../subscriptions/active-passive) to run subscriptions on a single instance. It keeps one document per lease id in a collection called `lease` (configurable via `MongoLeaseStoreOptions.CollectionName`), holding the holder token and the expiry.
+
+Register it as the process-wide default lease store:
+
+```csharp title="Program.cs"
+builder.Services.AddSingleton(Mongo.ConfigureMongo(configuration));
+builder.Services.AddLeaseStore<MongoLeaseStore>();
+```

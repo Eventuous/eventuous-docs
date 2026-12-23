@@ -7,4 +7,21 @@ sidebar:
 
 This section tracks development after Eventuous 0.17. No additional changes are documented yet.
 
-For the current release and its breaking changes, see the [0.17 release notes](/dotnet/whats-new/).
+### Active-passive subscriptions
+
+Subscriptions can now run in active-passive groups, so services deployed with multiple replicas process events on a single instance. One instance holds a lease and runs the group's subscriptions; the others hold, and take over automatically if the holder stops or crashes, resuming from the stored checkpoints.
+
+```csharp
+builder.Services.AddLeaseStore<MongoLeaseStore>();
+
+builder.Services.AddActivePassiveSubscriptions(ap => {
+    ap.AddSubscription<AllStreamSubscription, AllStreamSubscriptionOptions>(
+        "BookingsProjections",
+        builder => builder
+            .UseCheckpointStore<MongoCheckpointStore>()
+            .AddEventHandler<BookingStateProjection>()
+    );
+});
+```
+
+Lease stores are provided for MongoDB (`MongoLeaseStore`) and Azure Blob Storage (`BlobLeaseStore`), and custom stores can implement `ILeaseStore`. Gateways can be embedded in a group as well. See [active-passive subscriptions](../subscriptions/active-passive) for details.
