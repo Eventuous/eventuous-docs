@@ -70,15 +70,12 @@ The loud failure is deliberate: a silent fallback would let every replica of a m
 
 ## Options
 
-Group options are configured per group inside the lambda:
+Options are shared by all groups in the process and configured globally, like other Eventuous options:
 
 ```csharp
-builder.Services.AddActivePassiveSubscriptions(ap => {
-    ap.Configure(opts => {
-        opts.LeaseDuration = TimeSpan.FromSeconds(30);
-        opts.RenewInterval = TimeSpan.FromSeconds(10);
-    });
-    // ...
+builder.Services.Configure<ActivePassiveOptions>(opts => {
+    opts.LeaseDuration = TimeSpan.FromSeconds(30);
+    opts.RenewInterval = TimeSpan.FromSeconds(10);
 });
 ```
 
