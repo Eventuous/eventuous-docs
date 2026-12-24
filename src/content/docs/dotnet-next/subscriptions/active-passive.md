@@ -81,16 +81,16 @@ builder.Services.Configure<ActivePassiveOptions>(opts => {
 
 | Option | Default | Description |
 |---|---|---|
-| `LeaseDuration` | 15 seconds | How long a lease stays valid without renewal. On crash, this is the failover detection latency. Minimum is 5 seconds; shorter values are clamped with a warning. |
+| `LeaseDuration` | 15 seconds | How long a lease stays valid without renewal. On crash, this is the failover detection latency. Must be between 15 and 60 seconds (the range Azure's native blob leases support); values outside it are clamped with a warning. |
 | `RenewInterval` | 5 seconds | How often the active instance renews its lease. Must be positive and at most a third of the lease duration, so one missed renew doesn't immediately lose the lease. |
-| `RetryInterval` | 2 seconds | How often a holding instance retries acquiring the lease. |
+| `RetryInterval` | 2 seconds | How often a holding instance retries acquiring the lease. Must be positive and at most one hour; other values fall back to 2 seconds with a warning. |
 
 ## Lease stores
 
 Eventuous provides two `ILeaseStore` implementations:
 
 - [`MongoLeaseStore`](../../infra/mongodb#lease-store) in the `Eventuous.Projections.MongoDB` package — one document per lease in a MongoDB collection
-- [`BlobLeaseStore`](../../infra/azure-blob-storage#lease-store) in the `Eventuous.Azure.Storage.Blobs` package — one blob per lease in an Azure Blob Storage container
+- [`BlobLeaseStore`](../../infra/azure-blob-storage#lease-store) in the `Eventuous.Azure.Storage.Blobs` package — one blob per lease, using Azure's native blob leases so the server owns mutual exclusion and expiry
 
 You can implement your own store behind the `ILeaseStore` interface (`TryAcquire`, `Renew`, `Release`). The critical requirement is that `TryAcquire` is atomic: exactly one caller can win a given lease id at a time.
 

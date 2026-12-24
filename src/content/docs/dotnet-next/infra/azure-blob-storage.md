@@ -169,7 +169,7 @@ This approach provides natural partitioning by stream and enables efficient stat
 
 ## Lease store
 
-The package also provides `BlobLeaseStore`, an `ILeaseStore` implementation used by [active-passive subscriptions](../../subscriptions/active-passive) to run subscriptions on a single instance. Each lease is one blob whose metadata holds the holder token and the expiry; the blob ETag acts as the compare-and-swap token, and expiry is computed from the Azure server clock, so client clock skew can't cause a premature takeover.
+The package also provides `BlobLeaseStore`, an `ILeaseStore` implementation used by [active-passive subscriptions](../../subscriptions/active-passive) to run subscriptions on a single instance. It uses Azure's native blob leases: each lease is one blob, the server owns mutual exclusion and the expiry, and the native lease id identifies the holder — so client clock skew can't cause a premature takeover. Native fixed-duration leases only support 15–60 seconds, so the requested lease duration is clamped into that range, and renewing resets the clock to the original duration.
 
 The container must exist before the store is used — it isn't created automatically. The default container name is `eventuous-leases`, configurable via `BlobLeaseStoreOptions` together with an optional blob name prefix.
 
