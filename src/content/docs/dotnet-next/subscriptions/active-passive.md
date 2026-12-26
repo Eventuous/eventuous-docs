@@ -101,5 +101,5 @@ Active-passive uses **renew-and-stop-on-loss**: when the active instance fails t
 Make sure the group's event handlers are idempotent, as described in the [checkpoint documentation](../checkpoint#checkpoint-commit-handler). For read model projections this is normally automatic; for integration event publishing, consider using the [Gateway](../../gateway) with an idempotent producer.
 
 :::note[Health checks]
-Holding instances don't run the group's subscriptions and report nothing special — their health endpoints stay healthy. This is intentional: it keeps holding replicas in the load balancer rotation so they can take over immediately on failover.
+Holding instances don't run the group's subscriptions and report nothing for them, which keeps holding replicas in the load balancer rotation so they can take over immediately on failover. When an instance is demoted cleanly — the lease was lost to a successor or the host is shutting down — it removes its subscriptions' health reports, so no stale state is left behind. When the instance's own subscriptions fail, the unhealthy report is kept until a later attempt succeeds, so a persistent failure stays visible on the health endpoint instead of being erased by each retry.
 :::
