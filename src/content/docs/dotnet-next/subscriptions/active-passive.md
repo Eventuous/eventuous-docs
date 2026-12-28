@@ -92,7 +92,7 @@ Eventuous provides two `ILeaseStore` implementations:
 - [`MongoLeaseStore`](../../infra/mongodb#lease-store) in the `Eventuous.Projections.MongoDB` package — one document per lease in a MongoDB collection
 - [`BlobLeaseStore`](../../infra/azure-blob-storage#lease-store) in the `Eventuous.Azure.Storage.Blobs` package — one blob per lease, using Azure's native blob leases so the server owns mutual exclusion and expiry
 
-You can implement your own store behind the `ILeaseStore` interface (`TryAcquire`, `Renew`, `Release`). The critical requirement is that `TryAcquire` is atomic: exactly one caller can win a given lease id at a time.
+You can implement your own store behind the `ILeaseStore` interface (`TryAcquire`, `Renew`, `Release`). The critical requirement is that `TryAcquire` is atomic: exactly one caller can win a given lease id at a time. `Renew` extends the lease by the period set at acquisition, so your store should record that period when the lease is acquired.
 
 ## Failure semantics
 

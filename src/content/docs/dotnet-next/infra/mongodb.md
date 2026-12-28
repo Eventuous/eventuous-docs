@@ -249,7 +249,7 @@ You can find examples of adding handlers to subscriptions in the [subscription d
 
 ## Lease store
 
-The package also provides `MongoLeaseStore`, an `ILeaseStore` implementation used by [active-passive subscriptions](../../subscriptions/active-passive) to run subscriptions on a single instance. It keeps one document per lease id in a collection called `lease` (configurable via `MongoLeaseStoreOptions.CollectionName`), holding the holder token and the expiry.
+The package also provides `MongoLeaseStore`, an `ILeaseStore` implementation used by [active-passive subscriptions](../../subscriptions/active-passive) to run subscriptions on a single instance. It keeps one document per lease id in a collection called `lease` (configurable via `MongoLeaseStoreOptions.CollectionName`), holding the holder token, the expiry, and the acquisition period that renewals extend by.
 
 Register it as the process-wide default lease store:
 
