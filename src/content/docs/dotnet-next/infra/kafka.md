@@ -1,7 +1,11 @@
 ---
 title: "Apache Kafka"
-description: "Producers and subscriptions for Kafka"
+description: "Producing messages to Kafka"
 ---
+
+:::note
+Eventuous only supports producing messages to Kafka. There is no Kafka subscription.
+:::
 
 ## Producer
 
