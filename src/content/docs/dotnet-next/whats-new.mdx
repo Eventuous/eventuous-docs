@@ -5,6 +5,32 @@ sidebar:
   order: 1
 ---
 
-This section tracks development after Eventuous 0.17. No additional changes are documented yet.
+This section tracks development after Eventuous 0.17.
 
 For the current release and its breaking changes, see the [0.17 release notes](/dotnet/whats-new/).
+
+## Breaking changes
+
+### Custom relational subscriptions report the gap handling result
+
+`SqlSubscriptionBase.HandleGapTimeout` now returns `ValueTask<GapHandlingResult>` instead of `ValueTask`. This only affects custom subscriptions that override it. Return one of these values:
+
+| Value | When to return it |
+|---|---|
+| `Resolved` | The position is filled, so the next poll can read it |
+| `Pending` | An open append might still fill the position, so it must not be skipped |
+| `Failed` | The attempt failed, and it's unknown if an append can still fill the position. It can be skipped when `GapSkipTimeoutMs` expires |
+
+The base implementation returns `Failed`. ([#666](https://github.com/Eventuous/eventuous/pull/666))
+
+## Relational subscriptions
+
+### SQL Server fills gaps with tombstones
+
+SQL Server subscriptions to the global event log now support `GapHandlingTimeoutMs`. When a rolled back append leaves a gap, the subscription can fill it with a tombstone instead of waiting for `GapAgeThresholdMs`. The option is still `null` by default.
+
+Before you set it, existing databases need a new stored procedure, and the application's database user needs the `ALTER` permission on the `Messages` table. See [SQL Server gap handling](../infra/mssql#gap-handling). ([#652](https://github.com/Eventuous/eventuous/pull/652))
+
+### Open appends are no longer skipped when both gap timeouts are set
+
+With both `GapHandlingTimeoutMs` and `GapSkipTimeoutMs` set, a failed attempt to fill a gap could make the subscription skip an event whose append was still open. The subscription now holds at the gap while the append might still be open, and only skips a position if the latest attempt to fill it failed for another reason. See [PostgreSQL gap handling](../infra/postgres#gap-handling). ([#666](https://github.com/Eventuous/eventuous/pull/666))

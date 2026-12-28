@@ -119,6 +119,20 @@ In 0.17, `GapSkipTimeoutMs` changes from `5000` to `null`. A gap can therefore h
 
 Prefer `GapHandlingTimeoutMs` when you need active remediation: PostgreSQL coordinates tombstone creation with in-flight appends. Remediation is attempted before timeout-based skipping. Set `GapSkipTimeoutMs` explicitly only when advancing past a gap is more important than processing every event; a transaction that commits after the timeout can otherwise have its event skipped.
 
+With both `GapHandlingTimeoutMs` and `GapSkipTimeoutMs` set, the result of the latest attempt to fill the position decides what happens when the skip timeout expires:
+
+| Latest attempt | What the subscription does |
+|---|---|
+| The position is filled | Reads it with the next poll |
+| The append might still be open | Holds at the gap and tries again |
+| The attempt failed, for example, because of a missing permission or a lost connection | Skips that position. An append that is still open can have its event skipped |
+
+Each missing position gets its own attempt. `GapAgeThresholdMs` releases the gap regardless of these results.
+
+Failed attempts are logged as warnings.
+
+Tombstones are rows in the `messages` table with the message type `$tombstone`, in the `__tombstones__` stream. Eventuous subscriptions don't pass them to event handlers. If you query the table directly, ignore these rows.
+
 ### Updating the database functions
 
 Version 0.17 changes the `append_events` and `check_stream` functions to prevent concurrent appends from silently losing events. Deploy the updated functions alongside the application. With Eventuous-managed initialization, `AddEventuousPostgres(..., initializeDatabase: true)` runs the schema initializer. If database objects are managed separately, apply the matching 0.17 SQL scripts through that process; installing the NuGet package alone does not update the database functions.
