@@ -1,7 +1,11 @@
 ---
 title: "Apache Kafka"
-description: "Producers and subscriptions for Kafka"
+description: "Producing messages to Kafka"
 ---
+
+:::note
+Eventuous only supports producing messages to Kafka. The package has a `KafkaBasicSubscription` class, but it isn't implemented and throws `NotImplementedException` when it starts.
+:::
 
 ## Producer
 
