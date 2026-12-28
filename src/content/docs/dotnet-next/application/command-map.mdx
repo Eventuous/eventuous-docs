@@ -199,7 +199,7 @@ Here's how the mapping is defined:
 var app = builder.Build();
 
 app
-    .MapAggregateCommands<Booking>
+    .MapCommands<BookingState>()
     .MapCommand<ProcessPaymentHttp, Commands.ProcessPayment>(
         (cmd, ctx) => new Commands.ProcessPayment(
             new BookingId(cmd.BookingId), // Create value object from primitive

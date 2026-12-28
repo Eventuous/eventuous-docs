@@ -23,6 +23,16 @@ For the current release and its breaking changes, see the [0.17 release notes](/
 
 The base implementation returns `Failed`. ([#666](https://github.com/Eventuous/eventuous/pull/666))
 
+### The Kafka subscription stub is removed
+
+`KafkaBasicSubscription` and `KafkaSubscriptionOptions` are removed from `Eventuous.Kafka`. The subscription was never implemented and threw `NotImplementedException` when it started, so working applications aren't affected. The [Kafka producer](../infra/kafka) hasn't changed. ([#668](https://github.com/Eventuous/eventuous/pull/668))
+
+## Command API
+
+### New diagnostic for commands that can't be discovered
+
+`EVTA005` is reported for a command that has the `HttpCommand` attribute but no state type. `MapDiscoveredCommands` never mapped such commands, and nothing told you about it. The severity is Info, because these commands still work when you map them explicitly. See [Command API diagnostics](../application/command-api#diagnostics). ([#668](https://github.com/Eventuous/eventuous/pull/668))
+
 ## Relational subscriptions
 
 ### SQL Server fills gaps with tombstones

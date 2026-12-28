@@ -76,36 +76,34 @@ public class CommandApi : CommandHttpApiBaseFunc<Booking> {
 
 Eventuous can use your command service to generate a command API. Such an API will accept JSON models matching the application service command contracts, and pass those commands as-is to the application service. This feature removes the need to create API endpoints manually using controllers or .NET minimal API. 
 
-To use generated APIs, you need to add `Eventuous.AspNetCore.Web` package.
+To use generated APIs, you need to add the `Eventuous.Extensions.AspNetCore` package.
 
 All the auto-generated API endpoints will use the `POST` HTTP method.
 
 ### Annotating commands
 
-For Eventuous to understand what commands need to be exposed as API endpoints and on what routes, those commands need to be annotated by the `HttpCommand` attribute:
+For Eventuous to understand what commands need to be exposed as API endpoints and on what routes, those commands need to be annotated by the `HttpCommand` attribute. The attribute's type parameter is the state type of the command service that handles the command:
 
 ```csharp
-[HttpCommand<Booking>(Route = "payment")]
+[HttpCommand<BookingState>(Route = "payment")]
 public record ProcessPayment(string BookingId, float PaidAmount);
 ```
 
 You can skip the `Route` property, in that case Eventuous will use the command class name. For the example above the generated route would be `processPayment`. We recommend specifying the route explicitly as you might refactor the command class and give it a different name, and it will break your API if the route is auto-generated.
 
-If your application has a single command service working with a single aggregate type, you don't need to specify the aggregate type, and then use a different command registration method (described below).
-
-Another way to specify the aggregate type for a group of commands is to annotate the parent class (command container):
+Another way to specify the state type for a group of commands is to annotate the parent class (command container):
 
 ```csharp
-[AggregateCommands<Booking>()]
+[HttpCommands<BookingState>]
 public static class BookingCommands {
     [HttpCommand(Route = "payment")]
     public record ProcessPayment(string BookingId, float PaidAmount);
 }
 ```
 
-In such case, Eventuous will treat all the commands defined inside the `BookingCommands` static class as commands operating on the `Booking` aggregate.
+In such case, Eventuous will treat all the commands defined inside the `BookingCommands` static class as commands operating on `BookingState`.
 
-Also, you don't need to specify the aggregate type in the command annotation if you use the `MapAggregateCommands` registration (see below).
+You don't need to specify the state type if you map the command explicitly using `MapCommand` (see below). Commands without a state type can't be [discovered](#discover-commands).
 
 Finally, you don't need to annotate the command at all if you use the explicit command registration with the route parameter.
 
@@ -121,12 +119,12 @@ The simplest way to register a single command is to make it explicitly in the bo
 var builder = WebApplication.CreateBuilder();
 
 // Register the app service
-builder.Services.AddCommandService<BookingService, Booking>();
+builder.Services.AddCommandService<BookingService, BookingState>();
 
 var app = builder.Build();
 
 // Map the command to an API endpoint
-app.MapCommand<ProcessPayment, Booking>("payment");
+app.MapCommand<ProcessPayment, BookingState>("payment");
 
 app.Run();
 
@@ -136,7 +134,7 @@ record ProcessPayment(string BookingId, float PaidAmount);
 If you annotate the command with the `HttpCommand` attribute, and specify the route, you can avoid providing the route when registering the command:
 
 ```csharp
-app.MapCommand<BookingCommand, Booking>();
+app.MapCommand<ProcessPayment, BookingState>();
 
 ...
 
@@ -144,13 +142,13 @@ app.MapCommand<BookingCommand, Booking>();
 public record ProcessPayment(string BookingId, float PaidAmount);
 ```
 
-#### Multiple commands for an aggregate
+#### Multiple commands for one state type
 
-You can also register multiple commands for the same aggregate type, without a need to provide the aggregate type in the command annotation. To do that, use the extension that will create an `CommandServiceRouteBuilder`, then register commands using that builder:
+You can also register multiple commands for the same state type, without a need to provide the state type in the command annotation. To do that, use the `MapCommands` extension that creates a `CommandServiceRouteBuilder`, then register commands using that builder:
 
 ```csharp
 app
-    .MapAggregateCommands<Booking>()
+    .MapCommands<BookingState>()
     .MapCommand<ProcessPayment>()
     .MapCommand<ApplyDiscount>("discount");
 
@@ -166,33 +164,33 @@ public record ApplyDiscount(string BookingId, float Discount);
 
 #### Discover commands
 
-There are two extensions that are able to scan your application for annotated commands, and register them automatically.
+There are two extensions that map annotated commands automatically. They don't scan assemblies: a source generator finds the annotated commands when your project is compiled, and registers them when the assembly is initialized.
 
-First, the `MapDiscoveredCommand<TAggregate>`, which assumes your application only serves commands for a single aggregate type:
+Only commands with a state type can be discovered. Set it with `HttpCommand<TState>` on the command, or with `HttpCommands<TState>` on the container class.
+
+`MapDiscoveredCommands<TState>` maps the commands of one state type:
 
 ```csharp
-app.MapDiscoveredCommands<Booking>();
+app.MapDiscoveredCommands<BookingState>();
 
 ...
 
-[HttpCommand(Route = "payment")] 
-record ProcessPayment(string BookingId, float PaidAmount);
+[HttpCommand<BookingState>(Route = "payment")]
+public record ProcessPayment(string BookingId, float PaidAmount);
 ```
 
-For it to work, all the commands must be annotated and have the route defined in the annotation.
-
-The second extension will discover all the annotated commands, which need to have an association with the aggregate type by using the `Aggregate` argument of the attribute, or by using the `AggregateCommands` attribute on the container class (described above):
+`MapDiscoveredCommands` maps the discovered commands of all state types:
 
 ```csharp
 app.MapDiscoveredCommands();
 
 ...
 
-[HttpCommand<Booking>(Route = "bookings/payment")] 
-record ProcessPayment(string BookingId, float PaidAmount);
+[HttpCommand<BookingState>(Route = "bookings/payment")]
+public record ProcessPayment(string BookingId, float PaidAmount);
 
-[AggregateCommands<Payment>]
-class V1.PaymentCommands {
+[HttpCommands<PaymentState>]
+public static class PaymentCommands {
     [HttpCommand(Route = "payments/register")]
     public record RegisterPayment(string PaymentId, string Provider, float Amount);
 
@@ -201,11 +199,25 @@ class V1.PaymentCommands {
 }
 ```
 
-Both extensions will scan the current assembly by default, but you can also provide a list of assemblies to scan as an argument:
+Both extensions accept the command types that shouldn't be mapped:
 
 ```csharp
-app.MapDiscoveredCommands(typeof(V1.PaymentCommands).Assembly);
+app.MapDiscoveredCommands(typeof(PaymentCommands.RefundPayment));
 ```
+
+### Diagnostics
+
+The package includes compile-time checks for annotated commands:
+
+| Rule | Severity | Reported when |
+|---|---|---|
+| `EVTA001` | Warning | The state type of the command doesn't match the state type of the route builder |
+| `EVTA002` | Warning | The route in the `HttpCommand` attribute doesn't match the route given to `MapCommand` |
+| `EVTA003` | Error | Several commands have the same route |
+| `EVTA004` | Error | The state type of the command doesn't match the state type of its container class |
+| `EVTA005` | Info | The command has no state type, so `MapDiscoveredCommands` won't map it |
+
+You can ignore `EVTA005` for commands that you map explicitly with `MapCommand`. Otherwise, add the state type to the command or to its container class.
 
 ### Using HttpContext data
 
@@ -224,7 +236,7 @@ Then, you can use the `HttpContext` data in your command:
 
 ```csharp
 app
-    .MapAggregateCommands<Booking>()
+    .MapCommands<BookingState>()
     .MapCommand<BookRoom>((cmd, ctx) => cmd with { UserId = ctx.User.Identity.Name });
 ```
 
