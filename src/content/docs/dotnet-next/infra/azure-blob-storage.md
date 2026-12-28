@@ -166,3 +166,17 @@ The projector stores each state as a separate blob in Azure Blob Storage. Each b
 - Content type set to `application/json`
 
 This approach provides natural partitioning by stream and enables efficient state retrieval for individual streams.
+
+## Lease store
+
+The package also provides `BlobLeaseStore`, an `ILeaseStore` implementation used by [active-passive subscriptions](../../subscriptions/active-passive) to run subscriptions on a single instance. It uses Azure's native blob leases: each lease is one blob, the server owns mutual exclusion and the expiry, and the native lease id identifies the holder — so client clock skew can't cause a premature takeover. Native fixed-duration leases only support 15–60 seconds, so the requested lease duration is clamped into that range, and renewing resets the clock to the original duration. The acquisition period is recorded in the lease blob's content and read back on renew.
+
+The container must exist before the store is used — it isn't created automatically. The default container name is `eventuous-leases`, configurable via `BlobLeaseStoreOptions` together with an optional blob name prefix.
+
+```csharp title="Program.cs"
+builder.Services.AddSingleton(new BlobServiceClient(configuration.GetConnectionString("blobs")));
+builder.Services.AddSingleton(new BlobLeaseStoreOptions { ContainerName = "eventuous-leases" });
+builder.Services.AddLeaseStore<BlobLeaseStore>();
+```
+
+The generic `AddLeaseStore<T>()` overload works when the store's dependencies are already in the container; use the factory overload `AddLeaseStore(sp => new BlobLeaseStore(...))` when you need to construct the store explicitly.

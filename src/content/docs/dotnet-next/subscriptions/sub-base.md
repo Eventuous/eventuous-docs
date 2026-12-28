@@ -104,6 +104,10 @@ You can add several handlers to the subscription, and they will always "move" to
 
 Eventuous uses the consume pipe, where it's possible to add filters (similar to [MassTransit](http://masstransit-project.com)). You won't need to think about it in most of the cases, but you can read mode in the [Pipes and filters](../pipes) section.
 
+:::note[Multiple instances]
+If you deploy several replicas of the service, every replica would run the subscription and process the same events. Use [active-passive subscriptions](../active-passive) to run store-based subscriptions on a single instance with automatic failover.
+:::
+
 ## Subscription drops
 
 A subscription could drop for different reasons. For example, it fails to pass the keep alive ping to the server due to a transient network failure, or it gets overloaded.
