@@ -145,6 +145,59 @@ builder.Services.AddEventuousSqlServer(
 
 Connection details from `SqlServerConnectionOptions` are used by default by the checkpoint store and projectors.
 
+### Gap handling
+
+An append takes its global position before it commits, and SQL Server doesn't reuse the position if the append rolls back. Both open and rolled back appends therefore leave gaps in the global event log. `SqlServerAllStreamSubscription` waits at these gaps, so events that commit later are not silently skipped. The gap policy has three options:
+
+| Option | Default | Behavior |
+|---|---|---|
+| `GapHandlingTimeoutMs` | `null` | Optional delay before the subscription attempts to fill the gap with a tombstone |
+| `GapSkipTimeoutMs` | `null` | Optional elapsed-time limit after which the missing position is abandoned |
+| `GapAgeThresholdMs` | `3600000` (one hour) | Ignore a gap when the event following it is older than this threshold |
+
+With the default configuration, a rolled back append can hold the subscription for up to an hour. Set `GapHandlingTimeoutMs` to fill such gaps sooner:
+
+```csharp title="Program.cs"
+builder.Services.AddSubscription<SqlServerAllStreamSubscription, SqlServerAllStreamSubscriptionOptions>(
+    "BookingsProjections",
+    b => b
+        .Configure(x => x.GapHandlingTimeoutMs = 5000)
+        .AddEventHandler<BookingStateProjection>()
+);
+```
+
+The tombstone can't replace an event of an append that has already written its row. If that append is still open, the subscription keeps waiting and tries again. Don't set the timeout close to zero, though: if the tombstone takes the position before a slow append writes its row, the append fails and rolls back.
+
+Gaps are filled one position at a time. SQL Server can skip a large range of positions after an unexpected restart, and such a gap will most likely be released by `GapAgeThresholdMs` instead.
+
+Set `GapSkipTimeoutMs` only when advancing past a gap is more important than processing every event; a transaction that commits after the timeout can otherwise have its event skipped.
+
+With both `GapHandlingTimeoutMs` and `GapSkipTimeoutMs` set, the result of the latest attempt to fill the position decides what happens when the skip timeout expires:
+
+| Latest attempt | What the subscription does |
+|---|---|
+| The position is filled | Reads it with the next poll |
+| The append might still be open | Holds at the gap and tries again |
+| The attempt failed, for example, because of a missing permission or a lost connection | Skips that position. An append that is still open can have its event skipped |
+
+Each missing position gets its own attempt. `GapAgeThresholdMs` releases the gap regardless of these results.
+
+Tombstones are rows in the `Messages` table with the message type `$tombstone`, in the `__tombstones__` stream. Eventuous subscriptions don't pass them to event handlers. If you query the table directly, ignore these rows.
+
+#### Database changes and permissions
+
+Complete these steps before you set `GapHandlingTimeoutMs`:
+
+1. Create the `try_insert_tombstone` procedure. With `InitializeDatabase` set to `true`, Eventuous creates it when the application starts. If you manage the schema separately, replace `__schema__` with your schema name in [`9_TryInsertTombstone.sql`](https://github.com/Eventuous/eventuous/blob/dev/src/SqlServer/src/Eventuous.SqlServer/Scripts/9_TryInsertTombstone.sql) and run it. The tables don't change.
+2. Give the application's database user permission to run the procedure and to alter the `Messages` table. SQL Server requires `ALTER` for inserting a row at a specific global position.
+
+```sql
+GRANT EXECUTE ON eventuous.try_insert_tombstone TO [my_app_user];
+GRANT ALTER ON eventuous.Messages TO [my_app_user];
+```
+
+If the procedure or a permission is missing, the subscription doesn't stop. It logs a warning for each failed attempt and tries again, until `GapSkipTimeoutMs`, if set, or `GapAgeThresholdMs` releases the gap.
+
 ### Projections
 
 You can use SQL Server both as an event store and as a read model store. In that case, you can use the same connection factory for both the event store, the checkpoint store, and the projector.
