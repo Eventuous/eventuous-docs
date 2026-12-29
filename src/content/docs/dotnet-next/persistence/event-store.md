@@ -181,6 +181,20 @@ await eventStore.DeleteStream(
 );
 ```
 
+### Errors
+
+All the stores report these conditions with the same exceptions:
+
+| Exception | When it's thrown |
+|---|---|
+| `OptimisticConcurrencyException` | The stream version doesn't match the expected version |
+| `StreamNotFound` | The stream to read doesn't exist |
+| `OperationCanceledException` | The operation was cancelled |
+
+The [Elasticsearch](../../infra/elastic) store is an exception: it doesn't detect version conflicts.
+
+Other failures are reported with store-specific exceptions, or with `AppendToStreamException`, `ReadFromStreamException`, `TruncateStreamException`, and `DeleteStreamException`.
+
 ### Loading and storing aggregates
 
 Extension methods on `IEventReader` and `IEventWriter` provide aggregate-level operations:
@@ -213,3 +227,7 @@ Eventuous has several implementations of the event store:
  * [Elasticsearch](../../infra/elastic)
 
 If you use one of the implementations provided, you won't need to know about the event store abstraction. It is required though if you want to implement it for your preferred database.
+
+:::caution[Custom stores]
+A custom store must throw `OptimisticConcurrencyException` for a version conflict, and `StreamNotFound` when the stream to read doesn't exist. Command services recognise these outcomes by the exception type, and [throw everything else](../../application/app-service#returned-and-thrown-errors) instead of returning an error result.
+:::

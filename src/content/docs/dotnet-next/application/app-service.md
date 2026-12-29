@@ -37,7 +37,7 @@ sequenceDiagram
 ```
 
 :::caution[Handling failures]
-The last point above translates to: the command service **does not throw exceptions**. It [returns](#result) an instance of `ErrorResult` instead. It is your responsibility to handle the error.
+The command service returns an error result when the command handler rejects the operation, when the expected stream doesn't exist, or when another process changed the stream. It's your responsibility to check the [result](#result). All other failures, like an unavailable event store, are **thrown** as exceptions.
 :::
 
 ## Implementation
@@ -106,9 +106,42 @@ Check the [stream name](../../persistence/aggregate-stream#stream-name) document
 
 The command service will return an instance of `Result<TState>`.
 
-It could be an `OkResult<TState>`, which contains the new aggregate state and the list of new events. You use the data in the result to pass it over to the caller, if needed.
+If the command was handled, the result contains `Result<TState>.Ok` with the new state and the list of new events. You use the data in the result to pass it over to the caller, if needed. Otherwise, it contains `Result<TState>.Error` with the error message and the exception.
 
-If the operation was not successful, the command service will return an instance of `ErrorResult` that contains the error message and the exception details.
+```csharp
+var result = await service.Handle(command, cancellationToken);
+
+if (result.TryGet(out var ok)) {
+    // Use ok.State and ok.Changes
+} else if (result.TryGetError(out var error)) {
+    // Use error.ErrorMessage and error.Exception
+}
+```
+
+#### Returned and thrown errors
+
+An error result is only returned for outcomes that the caller is expected to act on. Everything else is thrown, so a problem with the infrastructure doesn't look like a rejected command. The rules are the same for [functional services](../func-service).
+
+| What happened | Outcome |
+|---|---|
+| The command handler (`Act` or `ActAsync`) throws | Error result with the original exception |
+| The stream doesn't exist, and the handler uses `ExpectedState.Existing` | Error result with `AggregateNotFoundException`, or `StreamNotFound` in functional services |
+| The stream version doesn't match the expected version | Error result with `OptimisticConcurrencyException` |
+| No handler is registered for the command | `CommandHandlerNotFound<TCommand>` is thrown |
+| Loading or storing events fails for any other reason, for example, the store is unavailable, or the event type is unknown | The exception is thrown |
+| A function that isn't the command handler throws, for example, `GetId`, `GetStream`, or `AmendEvent` | The exception is thrown |
+| The operation is cancelled, or the command handler throws `OperationCanceledException` | `OperationCanceledException` is thrown |
+
+If you don't check the result, a rejected command goes unnoticed. When you don't need to handle errors in a specific way, call `ThrowIfError`, which throws the original exception:
+
+```csharp
+var result = await service.Handle(command, cancellationToken);
+result.ThrowIfError();
+```
+
+This is particularly important when you execute commands in an event handler. Without it, the event is considered handled even if the command failed. Most subscriptions also need the `ThrowOnError` option, as they [skip failed events](../../subscriptions/sub-base#event-handlers) by default.
+
+If you want an exception for every failure, wrap the service in `ThrowingCommandService<TState>`, which calls `ThrowIfError` for each command.
 
 ### Bootstrap
 
