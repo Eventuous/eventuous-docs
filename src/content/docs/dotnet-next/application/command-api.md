@@ -28,15 +28,27 @@ public class CommandApi : ControllerBase {
 }
 ```
 
-The issue here is there's no way to know if the command was successful or not. As the command service won't throw an exception if the command fails, we can't return an error via the HTTP response, unless we parse the [result](../app-service#result) and return a meaningful HTTP response.
+The issue here is that the response is always `200 OK`, even if the command was rejected. The command service returns an [error result](../app-service#returned-and-thrown-errors) in that case, so we need to inspect the result and return a meaningful HTTP response.
 
-Eventuous allows you to simplify the command handling in the API controller by providing a `CommandHttpApiBase<TAggregate>` abstract class, which implements the `ControllerBase` and contains the `Handle` method. The class takes `ICommandService<TAggregate>` as a dependency. The `Handle` method will call the command service, and also convert the handling result to `ActionResult<Result>`. Here are the rules for exception handling:
+Eventuous allows you to simplify the command handling in the API controller by providing a `CommandHttpApiBase<TAggregate>` abstract class, which implements the `ControllerBase` and contains the `Handle` method. The class takes `ICommandService<TAggregate>` as a dependency. The `Handle` method will call the command service, and also convert the handling result to `ActionResult<Result>`. Here are the rules for converting error results, which also apply to the [generated API](#generated-command-api):
 
-| Result exception                 | HTTP response |
-|----------------------------------|---------------|
-| `OptimisticConcurrencyException` | `Conflict`    |
-| `AggregateNotFoundException`     | `NotFound`    |
-| Any other exception              | `BadRequest`  |
+| Result exception                                 | HTTP response               |
+|--------------------------------------------------|-----------------------------|
+| `OptimisticConcurrencyException`                 | 409 `Conflict`              |
+| `AggregateNotFoundException` or `StreamNotFound` | 404 `NotFound`              |
+| `DomainException`                                | 400 `BadRequest`            |
+| Any other exception                              | 500 `Internal Server Error` |
+
+All of these responses contain problem details.
+
+The command service [throws](../app-service#returned-and-thrown-errors) when there's an unexpected failure, like an unavailable event store, or when the command has no handler. Eventuous doesn't convert these exceptions, so they get to the ASP.NET Core exception handling and end up as 500 without problem details. To get problem details for them too, configure it in your application:
+
+```csharp title="Program.cs"
+builder.Services.AddProblemDetails();
+
+var app = builder.Build();
+app.UseExceptionHandler();
+```
 
 Here is an example of a command API controller:
 

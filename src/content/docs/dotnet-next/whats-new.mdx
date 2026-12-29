@@ -11,6 +11,32 @@ For the current release and its breaking changes, see the [0.17 release notes](/
 
 ## Breaking changes
 
+### Command services throw unexpected failures
+
+Command services used to return an error result for almost every failure, so a store outage looked like a rejected command, and it was lost if the caller didn't check the result. Now, an error result is only returned when:
+
+- the command handler throws
+- the stream doesn't exist, and the handler expects it to
+- the stream version doesn't match the expected version
+
+Everything else is thrown, including a missing command handler and cancellation. See the [full list](../application/app-service#returned-and-thrown-errors). ([#651](https://github.com/Eventuous/eventuous/pull/651), [#653](https://github.com/Eventuous/eventuous/pull/653))
+
+What to change in your application:
+
+- **Code that calls `Handle`:** handle exceptions for infrastructure failures. Checking the result isn't enough any more.
+- **Event handlers that execute commands:** call `result.ThrowIfError()`, so a rejected command fails the event handler too. Most subscriptions still skip a failed event unless `ThrowOnError` is set.
+- **HTTP API:** unexpected failures and missing handlers still end up as 500, but without problem details, unless [your application configures them](../application/command-api#controller-base). A functional service command on a missing stream now returns 404 instead of 500.
+- **Tests:** `ResultIsError<T>()` in the command service fixture also accepts exceptions derived from `T`.
+
+### Stores report version conflicts with `OptimisticConcurrencyException`
+
+All stores that detect version conflicts now throw `OptimisticConcurrencyException`. ([#651](https://github.com/Eventuous/eventuous/pull/651))
+
+- **Code that uses the event store directly:** if you catch `AppendToStreamException`, `TruncateStreamException`, or `DeleteStreamException` to detect a version conflict, catch `OptimisticConcurrencyException` instead.
+- **Custom stores:** throw `OptimisticConcurrencyException` for a version conflict, and `StreamNotFound` for a missing stream. Eventuous no longer looks for `WrongExpectedVersion` in the exception message.
+- **PostgreSQL and SQL Server:** truncating a missing stream throws `StreamNotFound` instead of the database driver exception.
+- **In-memory store:** the `WrongVersion` exception constructor takes the stream name.
+
 ### Custom relational subscriptions report the gap handling result
 
 `SqlSubscriptionBase.HandleGapTimeout` now returns `ValueTask<GapHandlingResult>` instead of `ValueTask`. This only affects custom subscriptions that override it. Return one of these values:
@@ -44,3 +70,13 @@ Before you set it, existing databases need a new stored procedure, and the appli
 ### Open appends are no longer skipped when both gap timeouts are set
 
 With both `GapHandlingTimeoutMs` and `GapSkipTimeoutMs` set, a failed attempt to fill a gap could make the subscription skip an event whose append was still open. The subscription now holds at the gap while the append might still be open, and only skips a position if the latest attempt to fill it failed for another reason. See [PostgreSQL gap handling](../infra/postgres#gap-handling). ([#666](https://github.com/Eventuous/eventuous/pull/666))
+
+## KurrentDB persistent subscriptions
+
+### Events that can't be deserialized are retried and parked
+
+With `ThrowOnError` enabled, an event that couldn't be deserialized made a persistent subscription reconnect in a loop. The error now goes to the failure handler, and by default, KurrentDB parks the event when the retries run out. If you use a custom `FailureHandler`, it can now receive deserialization errors. See [error handling](../infra/esdb#error-handling). ([#673](https://github.com/Eventuous/eventuous/pull/673))
+
+### Stopping no longer reports a false failure
+
+When a persistent subscription stopped while handling an event, the `FailureHandler` was called for an event that didn't fail. Now, the event is left for the server to deliver again. ([#673](https://github.com/Eventuous/eventuous/pull/673))

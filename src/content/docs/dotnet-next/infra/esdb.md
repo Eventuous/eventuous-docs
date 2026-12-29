@@ -232,6 +232,10 @@ When an event handler throws, what happens next depends on the `ThrowOnError` op
 - **`ThrowOnError = false`** (default): the failure is logged, the event is acknowledged, and the subscription moves on. The failed event is **not** delivered to the parked stream.
 - **`ThrowOnError = true`**: the failure is passed to the `FailureHandler` configured on the subscription options. The default handler issues a server-side Nack with `Retry`. KurrentDB then retries the event up to `PersistentSubscriptionSettings.MaxRetryCount` times (default `10`) before parking it. The subscription stays connected, so other events keep flowing.
 
+The same rules apply to an event that can't be deserialized. With `ThrowOnError = true`, the `FailureHandler` receives the deserialization error, so a custom handler must expect errors that don't come from your event handlers.
+
+If the subscription stops while an event is being handled, the event is neither acknowledged nor passed to the `FailureHandler`. The server delivers it again.
+
 If you want the persistent subscription to leverage the server's retry-and-park machinery, you must set `ThrowOnError = true`.
 
 The parked stream is named `$persistentsubscription-<stream>::<group>-parked` and contains *link* events, so reads must use `resolveLinkTos: true` to retrieve the original payloads:
