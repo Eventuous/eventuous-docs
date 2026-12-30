@@ -28,15 +28,20 @@ public class CommandApi : ControllerBase {
 }
 ```
 
-The issue here is there's no way to know if the command was successful or not. As the command service won't throw an exception if the command fails, we can't return an error via the HTTP response, unless we parse the [result](../app-service#result) and return a meaningful HTTP response.
+The issue here is that the response is always `200 OK`, even if the command failed. The command service returns an [error result](../app-service#errors) in that case, so we need to inspect the result and return a meaningful HTTP response.
 
-Eventuous allows you to simplify the command handling in the API controller by providing a `CommandHttpApiBase<TAggregate>` abstract class, which implements the `ControllerBase` and contains the `Handle` method. The class takes `ICommandService<TAggregate>` as a dependency. The `Handle` method will call the command service, and also convert the handling result to `ActionResult<Result>`. Here are the rules for exception handling:
+Eventuous allows you to simplify the command handling in the API controller by providing a `CommandHttpApiBase<TAggregate>` abstract class, which implements the `ControllerBase` and contains the `Handle` method. The class takes `ICommandService<TAggregate>` as a dependency. The `Handle` method will call the command service, and also convert the handling result to `ActionResult<Result>`. Here are the rules for converting error results, which also apply to the [generated API](#generated-command-api):
 
-| Result exception                 | HTTP response |
-|----------------------------------|---------------|
-| `OptimisticConcurrencyException` | `Conflict`    |
-| `AggregateNotFoundException`     | `NotFound`    |
-| Any other exception              | `BadRequest`  |
+| Result exception                 | HTTP response               |
+|----------------------------------|-----------------------------|
+| `OptimisticConcurrencyException` | 409 `Conflict`              |
+| `AggregateNotFoundException`     | 404 `NotFound`              |
+| `DomainException`                | 400 `BadRequest`            |
+| Any other exception              | 500 `Internal Server Error` |
+
+All of these responses contain problem details.
+
+When a [functional service](../func-service) expects an existing stream and doesn't find it, the result exception is `StreamNotFound`, so the response is 500 and not 404.
 
 Here is an example of a command API controller:
 

@@ -38,7 +38,7 @@ sequenceDiagram
 ```
 
 :::caution[Handling failures]
-The last point above translates to: the command service **does not throw exceptions**. It [returns](../app-service#result) an instance of `ErrorResult` instead. It is your responsibility to handle the error.
+When handling a command fails, the command service normally **returns an error result** instead of throwing an exception. This includes infrastructure failures, like an unavailable event store. It's your responsibility to check the [result](../app-service#result).
 :::
 
 ## Implementation
@@ -53,7 +53,7 @@ The base class has three methods, which you call in your class constructor to re
 |--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `OnNew`      | Registers the handler, which expects that the stream doesn't exist. It will get a new state object instance. The operation will fail when it will try storing events due to version mismatch.                                                                          |
 | `OnExisting` | Registers the handler, which expect an existing stream where it will load events from. You need to provide a function to extract the stream name from the command. The handler will get the events loaded from the store, and will throw if there's no stream to load. |
-| `OnAny`      | Used for handlers, which can operate both on new and existing streams. The command service will _try_ to load events from the given stream, but won't throw if the load fails, and will pass a new state instance instead.                                             |
+| `OnAny`      | Used for handlers, which can operate both on new and existing streams. The command service will _try_ to load events from the given stream, and will pass a new state instance if the stream doesn't exist. Any other failure to load events results in an error.               |
 
 Here is an example of a functional command service form our test project:
 
