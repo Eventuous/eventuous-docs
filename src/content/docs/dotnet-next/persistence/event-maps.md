@@ -158,7 +158,7 @@ var account = await store.LoadState<AccountState, AccountId>(new AccountId("42")
 
 ## Validation
 
-Invalid declarations cause `PersistenceConfigurationException`, either in the declaration call itself or when the host starts. For example, when:
+Declarations are checked when the host starts, or when you call `PersistenceCatalog.Create`. If something is wrong, you get one `PersistenceConfigurationException` that lists all the issues, so you can fix them in one go. They are also available in its `Issues` property. For example, there's an issue when:
 
 - the same ID type or state is declared twice for one store
 - two stored contracts have the same name
