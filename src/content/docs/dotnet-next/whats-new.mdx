@@ -39,9 +39,13 @@ All stores that detect version conflicts now throw `OptimisticConcurrencyExcepti
 
 ### Redis support is removed
 
-The experimental `Eventuous.Redis` package is removed, including its event store, subscriptions, and checkpoint store. There's no 0.18 version of the package. Published versions stay available on NuGet, but they won't get fixes. ([#682](https://github.com/Eventuous/eventuous/pull/682))
+The experimental `Eventuous.Redis` package is removed, including its event store, subscriptions, and checkpoint store. There's no 1.0 version of the package. Published versions stay available on NuGet, but they won't get fixes. ([#682](https://github.com/Eventuous/eventuous/pull/682))
 
 If you use it, stay on Eventuous 0.17, or move your events and checkpoints to another store before you upgrade.
+
+### SQL databases must be upgraded before the application starts
+
+The SQL Server, PostgreSQL, and SQLite stores now keep the version of their database schema and check it at startup. Databases created with 0.17 or earlier have no version, so unless `InitializeDatabase` is on, the application stops with `SchemaVersionException` until you upgrade the database. For SQL Server, a member of `db_owner` must do it. Follow the steps in [Upgrading to 1.0](../upgrading-to-1-0). ([#684](https://github.com/Eventuous/eventuous/pull/684))
 
 ### Custom relational subscriptions report the gap handling result
 
@@ -65,13 +69,19 @@ The base implementation returns `Failed`. ([#666](https://github.com/Eventuous/e
 
 `EVTA005` is reported for a command that has the `HttpCommand` attribute but no state type. `MapDiscoveredCommands` never mapped such commands, and nothing told you about it. The severity is Info, because these commands still work when you map them explicitly. See [Command API diagnostics](../application/command-api#diagnostics). ([#668](https://github.com/Eventuous/eventuous/pull/668))
 
+## SQL Server event store
+
+### Events appended together keep their order
+
+SQL Server didn't guarantee that events appended together were stored in the order they were produced. They now always are. This needs an [upgraded database](../upgrading-to-1-0#event-order). ([#678](https://github.com/Eventuous/eventuous/pull/678))
+
 ## Relational subscriptions
 
 ### SQL Server fills gaps with tombstones
 
 SQL Server subscriptions to the global event log now support `GapHandlingTimeoutMs`. When a rolled back append leaves a gap, the subscription can fill it with a tombstone instead of waiting for `GapAgeThresholdMs`. The option is still `null` by default.
 
-Before you set it, existing databases need a new stored procedure, and the application's database user needs the `ALTER` permission on the `Messages` table. See [SQL Server gap handling](../infra/mssql#gap-handling). ([#652](https://github.com/Eventuous/eventuous/pull/652))
+Before you set it, existing databases need to be [upgraded](../upgrading-to-1-0), and the application's database user needs the `ALTER` permission on the `Messages` table. See [SQL Server gap handling](../infra/mssql#gap-handling). ([#652](https://github.com/Eventuous/eventuous/pull/652))
 
 ### Open appends are no longer skipped when both gap timeouts are set
 

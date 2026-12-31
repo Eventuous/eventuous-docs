@@ -9,6 +9,10 @@
       "slug": "whats-new"
     },
     {
+      "label": "Upgrading to 1.0",
+      "slug": "upgrading-to-1-0"
+    },
+    {
       "label": "Concepts",
       "collapsed": true,
       "items": [

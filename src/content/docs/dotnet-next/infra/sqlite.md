@@ -64,6 +64,25 @@ builder.Services.AddEventStore<SqliteStore>();
 
 When that's done, Eventuous will persist aggregates in SQLite when you use the [command service](../../application/app-service).
 
+## Database schema
+
+The database schema has a version, and Eventuous keeps it in the `{schema}_schema_versions` table. When the application starts, one of these things happens:
+
+- With `InitializeDatabase` set to `true`, Eventuous creates the schema or upgrades it to the version that the application needs.
+- With `InitializeDatabase` set to `false`, which is the default, Eventuous only checks the version. If the database is older than the application needs, or has no version, the application stops with `SchemaVersionException`.
+
+To create or upgrade the schema from a deployment step, call `CreateSchema`:
+
+```csharp
+await new Schema("eventuous").CreateSchema(connectionString, log, cancellationToken);
+```
+
+It runs in one transaction and is safe to run every time. If several instances do it at once, they wait for each other. A database with a newer version isn't changed, and the application works with it.
+
+The check is part of `AddEventuousSqlite`. If you create the store without it, call `CheckVersion` with the same arguments.
+
+To upgrade a database from 0.17 or earlier, see [Upgrading to 1.0](../../upgrading-to-1-0).
+
 ## Subscriptions
 
 Eventuous supports two types of subscriptions to SQLite: global and stream. The global subscription is a catch-up subscription that reads all events from the global event log. The stream subscription reads events from a specific stream only.
