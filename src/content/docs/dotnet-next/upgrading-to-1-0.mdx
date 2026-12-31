@@ -5,6 +5,8 @@ sidebar:
   order: 2
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 This page is for applications that use the [SQL Server](../infra/mssql), [PostgreSQL](../infra/postgres), or [SQLite](../infra/sqlite) store. Their databases must be upgraded before the application can start with Eventuous 1.0. For all other changes, see [What's new](../whats-new).
 
 ## What changes
@@ -30,13 +32,19 @@ If you use `InitializeDatabase`, there's nothing to run: the first instance that
 
 Otherwise, call `CreateSchema` from a deployment step, such as a small console application. Use the same schema name as the application, and a login that can change the schema.
 
-```csharp title="SQL Server"
+<Tabs syncKey="database">
+<TabItem label="SQL Server">
+
+```csharp
 using Eventuous.SqlServer;
 
 await new Schema("eventuous").CreateSchema(connectionString, log: null, CancellationToken.None);
 ```
 
-```csharp title="PostgreSQL"
+</TabItem>
+<TabItem label="PostgreSQL">
+
+```csharp
 using Eventuous.Postgresql;
 using Npgsql;
 
@@ -44,11 +52,17 @@ await using var dataSource = NpgsqlDataSource.Create(connectionString);
 await new Schema("eventuous").CreateSchema(dataSource, log: null);
 ```
 
-```csharp title="SQLite"
+</TabItem>
+<TabItem label="SQLite">
+
+```csharp
 using Eventuous.Sqlite;
 
 await new Schema("eventuous").CreateSchema(connectionString, log: null, CancellationToken.None);
 ```
+
+</TabItem>
+</Tabs>
 
 Pass an `ILogger<Schema>` instead of `null` to see which scripts run.
 
@@ -96,13 +110,22 @@ The upgrade replaces some indexes, which can deadlock with an append from a runn
 
 The upgrade lets all database users read the version table. In SQL Server, that only works if the login may grant permissions, which `db_ddladmin` can't. If the application's user can't read the version, grant it:
 
-```sql title="SQL Server"
+<Tabs syncKey="database">
+<TabItem label="SQL Server">
+
+```sql
 GRANT SELECT ON eventuous.SchemaVersions TO [my_app_user];
 ```
 
-```sql title="PostgreSQL"
+</TabItem>
+<TabItem label="PostgreSQL">
+
+```sql
 grant usage on schema eventuous to my_app_user;
 grant select on eventuous.schema_versions to my_app_user;
 ```
+
+</TabItem>
+</Tabs>
 
 If the database can't be reached at startup, the application logs a warning and starts without the check.
