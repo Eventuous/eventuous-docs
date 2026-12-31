@@ -7,6 +7,29 @@ sidebar:
 
 Eventuous stores each event with a [type name](../../persistence/serialisation#event-type-names), and uses the name to find the event type when it reads the event. The names are kept in the type map, `TypeMap.Instance`. All the types must be registered when the application starts.
 
+## Attributes or declarations
+
+There are two ways to give events their names:
+
+- **Attributes.** Put `[EventType]` on the domain event. The event is stored as it is, so its shape is also the stored contract.
+- **Declarations.** List the events in an [event map](../event-maps), and use the map in the [persistence declarations](../declarations). The domain model then has no persistence details, not even an attribute.
+
+Declarations are more expressive. A map can store an event as a separate contract and read its old versions, and the declarations also cover stream names, replay points, and snapshots. You can see how a state is stored in one place, and change the domain model without changing what's stored.
+
+That comes at a cost:
+
+| | Attributes | Declarations |
+|---|---|---|
+| Code to write | One attribute for each event | A rule for each event, and a contract with two converters if its stored shape is different |
+| Domain model | Knows the stored names, and its events must stay compatible with the stored ones | Doesn't depend on how events are stored |
+| Changing an event | Only compatible changes, or a new event type that the domain model must handle too | Any change that the map can convert |
+| Mistakes in the setup | A missing name is found by the analyzer, or when the event is stored or read | Also checked when the application starts |
+| Subscriptions | Event handlers get the same types as the domain model | Event handlers get stored contracts, unless the subscription [uses the map](../../subscriptions/eventhandler#handling-domain-events) |
+
+Start with attributes if your events are simple and rarely change. Use declarations when the domain model and the stored events need to change separately, or when you want to keep persistence out of the domain project.
+
+You don't need to choose one for the whole application. An event without a rule in the map is stored as it is, with the name from its attribute, so you can add rules only for the events that need them.
+
 ## Using the source generator
 
 The recommended way to register event types is to use the `[EventType]` attribute combined with the Eventuous source generator. The generator automatically discovers all types decorated with `[EventType]` in your project and generates a module initializer that registers them at startup — no manual registration code needed.
