@@ -122,7 +122,7 @@ If the state is a `State<T, TId>`, load and store it by ID. In functional servic
 |---|---|
 | The function throws or returns `null`, or the snapshot can't be converted | The events are stored without the snapshot, and an error is logged |
 | The snapshot can't be serialized, or it's too large for the store | **The whole append fails** |
-| A stored snapshot can't be converted | It's skipped with a warning, and an older replay point is used |
+| A stored snapshot can't be converted, or the store returns it without a payload | It's skipped with a warning, and an older replay point is used |
 | The state throws when it handles a snapshot | The load fails |
 
 :::caution[Keep snapshots small]
@@ -180,7 +180,7 @@ In the command service fixture, `FullStreamEventsAre` and `NewStreamEventsAre` l
 - The store must be able to read streams backwards. KurrentDB, PostgreSQL, SQL Server, SQLite, and the in-memory store all do.
 - Don't store snapshots in Elasticsearch, because it doesn't check the stream version when appending.
 - If you retry an append with the same event IDs after it succeeded, and a snapshot was due, KurrentDB can report a version conflict instead of success. The snapshot gets a new ID each time.
-- `OrAfter<TEvent>` has no effect for an event that's also used with `ReplayFrom`, because that event is already a replay point.
+- `OrAfter<TEvent>` has no effect for an event that's also used with `ReplayFrom`, because that event is already a replay point. It can't be used with a type that's a snapshot in the same store: the application fails to start.
 
 ## Keep streams short
 
