@@ -9,6 +9,18 @@ This section tracks development after Eventuous 0.17.
 
 For the current release and its breaking changes, see the [0.17 release notes](/dotnet/whats-new/).
 
+## Persistence
+
+### Event maps and declared streams
+
+You can declare how events are stored and how streams are named, with `AddPersistence`. Event maps convert domain events to stored contracts and read old versions of them, so the domain model can change without touching stored events. Both kinds of command services use the declared stream names. See [Event maps and streams](../persistence/event-maps). ([#646](https://github.com/Eventuous/eventuous/pull/646))
+
+Subscriptions can use the same maps, so event handlers get domain events instead of every stored version. It's off by default. See [Handling domain events](../subscriptions/eventhandler#handling-domain-events). ([#671](https://github.com/Eventuous/eventuous/pull/671))
+
+### Replay points and snapshots
+
+A state can be loaded from the newest event that is enough to build it, instead of from the start of the stream. This can be a business event, or a snapshot that Eventuous creates and stores with the events. See [Replay points and snapshots](../persistence/replay-points). ([#675](https://github.com/Eventuous/eventuous/pull/675), [#681](https://github.com/Eventuous/eventuous/pull/681))
+
 ## Breaking changes
 
 ### Command services throw unexpected failures
@@ -36,6 +48,23 @@ All stores that detect version conflicts now throw `OptimisticConcurrencyExcepti
 - **Custom stores:** throw `OptimisticConcurrencyException` for a version conflict, and `StreamNotFound` for a missing stream. Eventuous no longer looks for `WrongExpectedVersion` in the exception message.
 - **PostgreSQL and SQL Server:** truncating a missing stream throws `StreamNotFound` instead of the database driver exception.
 - **In-memory store:** the `WrongVersion` exception constructor takes the stream name.
+
+### Event type names must be unique
+
+Registering two event types with the same name in one type mapper throws an exception. If two loaded assemblies use the same name in `[EventType]`, this happens when the second one is loaded. Blank names are rejected too. ([#646](https://github.com/Eventuous/eventuous/pull/646))
+
+### Reading backwards from KurrentDB doesn't resolve links
+
+`ReadEventsBackwards` no longer follows links, the same as `ReadEvents`. Reading a `$ce-` stream backwards now returns nothing. To read a category, use a subscription. ([#675](https://github.com/Eventuous/eventuous/pull/675))
+
+### Smaller changes in command services
+
+These come from [#646](https://github.com/Eventuous/eventuous/pull/646):
+
+- Custom implementations of `IDefineStreamName` must add `GetId` and `GetIdAsync`.
+- `ResolveStore` is called once per command instead of twice.
+- Aggregate services resolve the writer before they run the handler. If that fails, `Handle` throws, even for a command that would produce no events.
+- An exception in a `StreamNameMap` function is returned as an error result.
 
 ### Redis rejects a specific expected version for a missing stream
 
@@ -82,6 +111,12 @@ Before you set it, existing databases need a new stored procedure, and the appli
 ### Open appends are no longer skipped when both gap timeouts are set
 
 With both `GapHandlingTimeoutMs` and `GapSkipTimeoutMs` set, a failed attempt to fill a gap could make the subscription skip an event whose append was still open. The subscription now holds at the gap while the append might still be open, and only skips a position if the latest attempt to fill it failed for another reason. See [PostgreSQL gap handling](../infra/postgres#gap-handling). ([#666](https://github.com/Eventuous/eventuous/pull/666))
+
+## Partitioned subscriptions
+
+### Failed events are no longer lost
+
+In a subscription with partitioning, an event could be acknowledged while one of its handlers was still running. If that handler failed later, the event wasn't handled again, even with `ThrowOnError`. This affected subscriptions with a checkpoint and RabbitMQ subscriptions. Now, an event is only acknowledged when all its handlers are done. ([#672](https://github.com/Eventuous/eventuous/pull/672))
 
 ## KurrentDB persistent subscriptions
 

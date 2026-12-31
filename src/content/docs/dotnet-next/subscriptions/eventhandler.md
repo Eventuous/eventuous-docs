@@ -87,6 +87,39 @@ public delegate Task<NpgsqlCommand> ProjectToPostgres<T>(
     where T : class;
 ```
 
+## Handling domain events
+
+If you store events with [event maps](../../persistence/event-maps), event handlers still get the stored contracts by default, and must handle every version. To get domain events instead, add the map to the subscription:
+
+```csharp title="BalanceProjection.cs"
+public class BalanceProjection : EventHandler {
+    public BalanceProjection() => On<Deposited>(ctx => UpdateBalance(ctx.Stream.GetId(), ctx.Message.Amount));
+}
+```
+
+```csharp title="Program.cs"
+builder.Services.AddSubscription<AllStreamSubscription, AllStreamSubscriptionOptions>(
+    "Balances",
+    builder => builder
+        .UseEventMap(AccountEvents.Map)
+        .AddEventHandler<BalanceProjection>()
+);
+```
+
+`BalanceProjection` now gets `Deposited` for both `DepositV1` and `DepositV2`. This is optional, and only affects subscriptions that call `UseEventMap`:
+
+- Call it once per map to use several maps. Two maps can't read the same stored contract, unless neither of them converts it.
+- An event that no map converts is handled unchanged.
+- A handler for a contract that the map converts, such as `On<DepositV1>`, is never called. A warning is logged when the handler is created.
+- Custom consume filters and the partition key function get the stored contracts.
+- A failed conversion is treated like a failed handler. It's counted in `eventuous.subscription.errors.count` with `EventMapFilter` as the event handler.
+
+The subscription doesn't start if the names of the stored contracts aren't registered. `AddPersistence` registers them. In an application without it, such as a separate projection service, do it before the host starts:
+
+```csharp
+AccountEvents.Map.RegisterTypes(TypeMap.Instance);
+```
+
 ## Registering handlers
 
 For an event handler to work, it needs to be added to a subscription. The `AddHandler` function on the subscription registration builder takes an instance of the `IEventHandler` interface as an argument. The `AddHandler` function is overloaded to accept a handler instance or a factory function that returns a handler instance.

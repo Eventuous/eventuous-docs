@@ -97,6 +97,22 @@ public class BookingFuncService : FunctionalCommandService<BookingState> {
 
 The service uses the same `BookingState` record as described on the [State](../../domain/state) page.
 
+### Stream names from declarations
+
+When the stream is [declared with `AddPersistence`](../../persistence/event-maps#declaring-streams), use `GetId` instead of making the stream name in each handler:
+
+```csharp title="AccountService.cs"
+public class AccountService : CommandService<AccountState> {
+    public AccountService(IEventStore store) : base(store)
+        => On<Deposit>()
+            .InState(ExpectedState.Any)
+            .GetId(cmd => new AccountId(cmd.AccountId))
+            .Act((state, events, cmd) => [new Deposited(cmd.Amount)]);
+}
+```
+
+If the state has [replay points or snapshots](../../persistence/replay-points), the events passed to the handler start at the newest replay point. Use the state to find out what happened before.
+
 ### Usage
 
 Because the functional service base class implements the same `ICommandService` interface, it can be used the same way as any other command service, by calling the `Handle<TCommand>` method from the API controller. You can, therefore, use it in API controllers similar to the command service:

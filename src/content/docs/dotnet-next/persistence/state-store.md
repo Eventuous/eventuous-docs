@@ -19,7 +19,7 @@ var result = await eventReader.LoadState<BookingState>(
 
 var state   = result.State;         // the folded state instance
 var version = result.StreamVersion; // for optimistic concurrency on subsequent writes
-var events  = result.Events;        // the raw event objects
+var events  = result.Events;        // the events that the state was built from
 ```
 
 By default, `LoadState` throws `StreamNotFound` if the stream doesn't exist. Pass `failIfNotFound: false` to get an empty state instead:
@@ -51,6 +51,12 @@ var result = await eventReader.LoadState<BookingState, BookingId>(
 // result.State.Id is set to the BookingId("123") instance
 ```
 
+If the stream is [declared with `AddPersistence`](../event-maps#declaring-streams), you don't need the `StreamNameMap`:
+
+```csharp
+var result = await eventReader.LoadState<BookingState, BookingId>(new BookingId("123"));
+```
+
 ## FoldedEventStream
 
 `LoadState` returns a `FoldedEventStream<TState>` record that contains everything needed for subsequent operations:
@@ -60,7 +66,7 @@ var result = await eventReader.LoadState<BookingState, BookingId>(
 | `State`         | `TState`                 | The state instance built by folding all stream events. |
 | `StreamName`    | `StreamName`             | The stream the events were read from.                  |
 | `StreamVersion` | `ExpectedStreamVersion`  | The version of the last event in the stream.           |
-| `Events`        | `object[]`               | The deserialized event payloads.                       |
+| `Events`        | `object[]`               | The domain events that the state was built from.       |
 
 The `StreamVersion` value is used for optimistic concurrency when appending new events to the same stream:
 
@@ -79,7 +85,13 @@ await eventWriter.Store(
 
 ## How it works
 
-`LoadState` reads the full stream using `ReadStream` (which handles pagination internally), then folds the events into a new state instance by calling `State<T>.When(event)` for each event in sequence. The fold produces an immutable state object that reflects the entire stream history.
+`LoadState` reads the full stream page by page, then folds the events into a new state instance by calling `State<T>.When(event)` for each event in sequence. The fold produces an immutable state object that reflects the entire stream history.
+
+If the state is declared with [replay points or snapshots](../replay-points), `LoadState` reads the stream backwards and only folds the events from the newest replay point on. `Events` then starts at the replay point too. Use `LoadFullHistory` to always load all the events:
+
+```csharp
+var full = await eventReader.LoadFullHistory<BookingState>(new StreamName("Booking-123"));
+```
 
 This is the same mechanism used internally by:
 - The **functional command service** (`CommandService<TState>`) to load state before executing command handlers

@@ -52,6 +52,10 @@ Then, you can call this code in your bootstrap code:
 BookingEvents.MapBookingEvents();
 ```
 
+Each name can only be used for one event type. Registering another type with the same name throws an exception.
+
+To store events with a different shape than your domain events, or to read old versions of them, use an [event map](../event-maps).
+
 ### Auto-registration with source generator
 
 The recommended way to register event types is to use the `[EventType]` attribute combined with the Eventuous source generator. The generator automatically discovers all types decorated with `[EventType]` in your project and generates a module initializer that registers them at startup — no manual registration code needed.
@@ -69,7 +73,7 @@ public record RoomBooked(string RoomId, LocalDate CheckIn, LocalDate CheckOut, f
 That's it. The source generator produces a module initializer class per assembly, which calls `TypeMap.Instance.AddType(...)` for each annotated event type. Registration happens automatically when the assembly is loaded — you don't need to write any startup code.
 
 :::tip
-Eventuous also includes a diagnostic analyzer (`EVTC001`) that warns you when an event type is used in aggregates or state projections but is missing the `[EventType]` attribute.
+Eventuous also includes a diagnostic analyzer (`EVTC001`) that warns you when an event type has no registered name: it has no `[EventType]` attribute, isn't added to a type mapper, and isn't in an [event map](../event-maps). See [all the rules](../event-maps#analyzer-rules).
 :::
 
 ### Reflection-based registration
