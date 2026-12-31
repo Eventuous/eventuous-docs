@@ -37,6 +37,18 @@ All stores that detect version conflicts now throw `OptimisticConcurrencyExcepti
 - **PostgreSQL and SQL Server:** truncating a missing stream throws `StreamNotFound` instead of the database driver exception.
 - **In-memory store:** the `WrongVersion` exception constructor takes the stream name.
 
+### Redis rejects a specific expected version for a missing stream
+
+When you appended events to a missing stream with a specific expected version, the Redis store ignored the version and created the stream. Now, the append fails with `OptimisticConcurrencyException`. To create a stream, use `ExpectedStreamVersion.NoStream` or `ExpectedStreamVersion.Any`. ([#674](https://github.com/Eventuous/eventuous/pull/674))
+
+The check runs in a Redis function, so upgrading the package isn't enough for an existing database. Load the function again with the new version, where `getDatabase` is the same delegate that you use for `RedisStore`:
+
+```csharp
+await Module.LoadModule(getDatabase);
+```
+
+This replaces the function and doesn't change stored events. Until you do it, the store keeps the old behavior.
+
 ### Custom relational subscriptions report the gap handling result
 
 `SqlSubscriptionBase.HandleGapTimeout` now returns `ValueTask<GapHandlingResult>` instead of `ValueTask`. This only affects custom subscriptions that override it. Return one of these values:
