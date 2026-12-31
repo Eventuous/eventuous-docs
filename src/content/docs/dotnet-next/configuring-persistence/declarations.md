@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Use `AddPersistence` to declare how your application stores its states: which [event map](../event-maps) they use, how their streams are named, and which [replay points and snapshots](../replay-points) they have. For an overview of what these are for, see [Persistence options](../../persistence/options).
+Use `AddPersistence` to declare how your application stores its states: which [event map](../event-maps) they use, how their streams are named, and which [replay points and snapshots](../replay-points) they have. For an overview of what these are for, see [Persistence](../../persistence/#what-you-can-change).
 
 You can declare some states and leave the others as they are.
 

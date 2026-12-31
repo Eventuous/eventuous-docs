@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-:::info
+:::note
 From version 0.14.0 using aggregates is **optional**. You can define your domain logic using [functional services](../../application/func-service) instead.
 :::
 

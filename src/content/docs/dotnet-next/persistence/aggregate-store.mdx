@@ -8,7 +8,7 @@ import replicationDark from './images/replication-dark.png';
 import reading from './images/reading.png';
 import readingDark from './images/reading-dark.png';
 
-:::info
+:::note
 Eventuous does not have a concept of Repository. Find out why [on this page](../../persistence).
 :::
 
@@ -98,7 +98,7 @@ await app.Services.GetRequiredService<IElasticClient>()
     .CreateIndexIfNecessary<PersistedEvent>(indexConfig);
 ```
 
-:::info
+:::note
 Check the [Playground example](https://github.com/Eventuous/eventuous/blob/f1ccb4175c9c951c7471c6f296faf9c5262ee344/src/Experimental/src/ElasticPlayground/ConfigureElastic.cs) to see how to configure a multi-tiered index with rollover policies.
 :::
 
