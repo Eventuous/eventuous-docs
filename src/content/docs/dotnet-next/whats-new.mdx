@@ -66,17 +66,11 @@ These come from [#646](https://github.com/Eventuous/eventuous/pull/646):
 - Aggregate services resolve the writer before they run the handler. If that fails, `Handle` throws, even for a command that would produce no events.
 - An exception in a `StreamNameMap` function is returned as an error result.
 
-### Redis rejects a specific expected version for a missing stream
+### Redis support is removed
 
-When you appended events to a missing stream with a specific expected version, the Redis store ignored the version and created the stream. Now, the append fails with `OptimisticConcurrencyException`. To create a stream, use `ExpectedStreamVersion.NoStream` or `ExpectedStreamVersion.Any`. ([#674](https://github.com/Eventuous/eventuous/pull/674))
+The experimental `Eventuous.Redis` package is removed, including its event store, subscriptions, and checkpoint store. There's no 0.18 version of the package. Published versions stay available on NuGet, but they won't get fixes. ([#682](https://github.com/Eventuous/eventuous/pull/682))
 
-The check runs in a Redis function, so upgrading the package isn't enough for an existing database. Load the function again with the new version, where `getDatabase` is the same delegate that you use for `RedisStore`:
-
-```csharp
-await Module.LoadModule(getDatabase);
-```
-
-This replaces the function and doesn't change stored events. Until you do it, the store keeps the old behavior.
+If you use it, stay on Eventuous 0.17, or move your events and checkpoints to another store before you upgrade.
 
 ### Custom relational subscriptions report the gap handling result
 
