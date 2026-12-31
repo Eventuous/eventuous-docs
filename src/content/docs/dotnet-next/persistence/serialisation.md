@@ -54,7 +54,7 @@ BookingEvents.MapBookingEvents();
 
 Each name can only be used for one event type. Registering another type with the same name throws an exception.
 
-To store events with a different shape than your domain events, or to read old versions of them, use an [event map](../event-maps).
+To store events with a different shape than your domain events, or to read old versions of them, use an [event map](../../configuring-persistence/event-maps).
 
 ### Auto-registration with source generator
 
@@ -73,7 +73,7 @@ public record RoomBooked(string RoomId, LocalDate CheckIn, LocalDate CheckOut, f
 That's it. The source generator produces a module initializer class per assembly, which calls `TypeMap.Instance.AddType(...)` for each annotated event type. Registration happens automatically when the assembly is loaded — you don't need to write any startup code.
 
 :::tip
-Eventuous also includes a diagnostic analyzer (`EVTC001`) that warns you when an event type has no registered name: it has no `[EventType]` attribute, isn't added to a type mapper, and isn't in an [event map](../event-maps). See [all the rules](../event-maps#analyzer-rules).
+Eventuous also includes a diagnostic analyzer (`EVTC001`) that warns you when an event type has no registered name: it has no `[EventType]` attribute, isn't added to a type mapper, and isn't in an [event map](../../configuring-persistence/event-maps). See [all the rules](../../configuring-persistence/event-maps#analyzer-rules).
 :::
 
 ### Reflection-based registration

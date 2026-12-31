@@ -51,7 +51,7 @@ var result = await eventReader.LoadState<BookingState, BookingId>(
 // result.State.Id is set to the BookingId("123") instance
 ```
 
-If the stream is [declared with `AddPersistence`](../event-maps#declaring-streams), you don't need the `StreamNameMap`:
+If the stream is [declared with `AddPersistence`](../../configuring-persistence/declarations), you don't need the `StreamNameMap`:
 
 ```csharp
 var result = await eventReader.LoadState<BookingState, BookingId>(new BookingId("123"));
@@ -87,7 +87,7 @@ await eventWriter.Store(
 
 `LoadState` reads the full stream page by page, then folds the events into a new state instance by calling `State<T>.When(event)` for each event in sequence. The fold produces an immutable state object that reflects the entire stream history.
 
-If the state is declared with [replay points or snapshots](../replay-points), `LoadState` reads the stream backwards and only folds the events from the newest replay point on. `Events` then starts at the replay point too. Use `LoadFullHistory` to always load all the events:
+If the state is declared with [replay points or snapshots](../../configuring-persistence/replay-points), `LoadState` reads the stream backwards and only folds the events from the newest replay point on. `Events` then starts at the replay point too. Use `LoadFullHistory` to always load all the events:
 
 ```csharp
 var full = await eventReader.LoadFullHistory<BookingState>(new StreamName("Booking-123"));

@@ -73,7 +73,7 @@ public class BookingService : CommandService<Booking, BookingState, BookingId> {
 
 ## Declared stream names
 
-You can also declare the stream name together with the stored event contracts, using `AddPersistence`. Both kinds of command services then use the same name, and you don't need to pass a `StreamNameMap` to them. See [Event maps and streams](../event-maps#declaring-streams).
+You can also declare the stream name together with the stored event contracts, using `AddPersistence`. Both kinds of command services then use the same name, and you don't need to pass a `StreamNameMap` to them. See [Declaring persistence](../../configuring-persistence/declarations).
 
 ## Extracting identity from stream names
 

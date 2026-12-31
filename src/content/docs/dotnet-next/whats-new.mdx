@@ -13,13 +13,13 @@ For the current release and its breaking changes, see the [0.17 release notes](/
 
 ### Event maps and declared streams
 
-You can declare how events are stored and how streams are named, with `AddPersistence`. Event maps convert domain events to stored contracts and read old versions of them, so the domain model can change without touching stored events. Both kinds of command services use the declared stream names. See [Event maps and streams](../persistence/event-maps). ([#646](https://github.com/Eventuous/eventuous/pull/646))
+You can declare how events are stored and how streams are named, with `AddPersistence`. Event maps convert domain events to stored contracts and read old versions of them, so the domain model can change without touching stored events. Both kinds of command services use the declared stream names. See [Event maps](../configuring-persistence/event-maps) and [Declaring persistence](../configuring-persistence/declarations). ([#646](https://github.com/Eventuous/eventuous/pull/646))
 
 Subscriptions can use the same maps, so event handlers get domain events instead of every stored version. It's off by default. See [Handling domain events](../subscriptions/eventhandler#handling-domain-events). ([#671](https://github.com/Eventuous/eventuous/pull/671))
 
 ### Replay points and snapshots
 
-A state can be loaded from the newest event that is enough to build it, instead of from the start of the stream. This can be a business event, or a snapshot that Eventuous creates and stores with the events. See [Replay points and snapshots](../persistence/replay-points). ([#675](https://github.com/Eventuous/eventuous/pull/675), [#681](https://github.com/Eventuous/eventuous/pull/681))
+A state can be loaded from the newest event that is enough to build it, instead of from the start of the stream. This can be a business event, or a snapshot that Eventuous creates and stores with the events. See [Replay points and snapshots](../configuring-persistence/replay-points). ([#675](https://github.com/Eventuous/eventuous/pull/675), [#681](https://github.com/Eventuous/eventuous/pull/681))
 
 ## Breaking changes
 

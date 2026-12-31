@@ -99,7 +99,7 @@ The service uses the same `BookingState` record as described on the [State](../.
 
 ### Stream names from declarations
 
-When the stream is [declared with `AddPersistence`](../../persistence/event-maps#declaring-streams), use `GetId` instead of making the stream name in each handler:
+When the stream is [declared with `AddPersistence`](../../configuring-persistence/declarations), use `GetId` instead of making the stream name in each handler:
 
 ```csharp title="AccountService.cs"
 public class AccountService : CommandService<AccountState> {
@@ -111,7 +111,7 @@ public class AccountService : CommandService<AccountState> {
 }
 ```
 
-If the state has [replay points or snapshots](../../persistence/replay-points), the events passed to the handler start at the newest replay point. Use the state to find out what happened before.
+If the state has [replay points or snapshots](../../configuring-persistence/replay-points), the events passed to the handler start at the newest replay point. Use the state to find out what happened before.
 
 ### Usage
 

@@ -89,7 +89,7 @@ public delegate Task<NpgsqlCommand> ProjectToPostgres<T>(
 
 ## Handling domain events
 
-If you store events with [event maps](../../persistence/event-maps), event handlers still get the stored contracts by default, and must handle every version. To get domain events instead, add the map to the subscription:
+If you store events with [event maps](../../configuring-persistence/event-maps), event handlers still get the stored contracts by default, and must handle every version. To get domain events instead, add the map to the subscription:
 
 ```csharp title="BalanceProjection.cs"
 public class BalanceProjection : EventHandler {

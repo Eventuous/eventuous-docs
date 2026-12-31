@@ -2,7 +2,7 @@
 title: "Replay points and snapshots"
 description: "Load a state without reading its whole stream"
 sidebar:
-  order: 8
+  order: 3
 ---
 
 To load a state, Eventuous reads its stream from the start. Most streams are short, so that's fast enough. For long streams, you can load the state from a **replay point**: an event that is enough to build the state without the events before it. There are two kinds:
@@ -12,7 +12,7 @@ To load a state, Eventuous reads its stream from the start. Most streams are sho
 
 Prefer a business event if your domain has one. Snapshots are extra data that you need to maintain. Also consider if the stream could be [shorter](#keep-streams-short) to begin with.
 
-Both are declared for a state, as part of the [persistence declarations](../event-maps):
+Both are declared for a state, as part of the [persistence declarations](../declarations):
 
 ```csharp title="Program.cs"
 builder.Services.AddPersistence().Stream<AccountId>("Account", AccountEvents.Map, stream => stream
