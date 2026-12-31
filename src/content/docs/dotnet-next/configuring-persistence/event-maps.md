@@ -2,7 +2,7 @@
 title: "Event maps"
 description: "Convert domain events to stored contracts, and read old versions"
 sidebar:
-  order: 2
+  order: 4
 ---
 
 An event map converts domain events to stored contracts, and back. Each domain event has one current contract, and the map can also read any number of old ones:
@@ -45,7 +45,7 @@ public static class AccountEvents {
 | `Map<T>(name)` | Stores the event as it is, with the given name |
 | `Read<TStored, TDomain>(name, toDomain)` | Reads an old contract that is no longer written |
 
-The names are registered in the type mapper for you. `Map` and `Read` with converters also have overloads without a name, for contracts that get it from `[EventType]`. An event without a rule in the map is stored as it is, so it still needs `[EventType]` or a [registration in the type mapper](../../persistence/serialisation#type-map).
+The names are registered in the type mapper for you. `Map` and `Read` with converters also have overloads without a name, for contracts that get it from `[EventType]`. An event without a rule in the map is stored as it is, so it still needs `[EventType]` or a [registration in the type mapper](../event-types).
 
 If you use source-generated JSON, add the stored contracts to the `JsonSerializerContext`, because they are what gets serialized.
 

@@ -2,7 +2,7 @@
 title: "Declaring persistence"
 description: "Declare streams, states, and stores with AddPersistence"
 sidebar:
-  order: 1
+  order: 3
 ---
 
 Use `AddPersistence` to declare how your application stores its states: which [event map](../event-maps) they use, how their streams are named, and which [replay points and snapshots](../replay-points) they have. For an overview of what these are for, see [Persistence](../../persistence/#what-you-can-change).

@@ -22,7 +22,7 @@ We have only two operations in the `AggregateStore`:
 
 The `AggregateStore` constructor needs two arguments:
 - [Event store](../event-store) (`IEventStore`)
-- [Event serializer](../serialisation) (`IEventSerializer`)
+- [Event serializer](../../configuring-persistence/serializers) (`IEventSerializer`)
 
 Our [`CommandService`](../../application/app-service) uses the `IEventStore` in its command-handling flow.
 
@@ -38,7 +38,7 @@ builder.Services.AddEventStore<KurrentDBEventStore>();
 ```
 
 :::note
-Make sure to read about [events serialisation](../serialisation).
+Make sure to configure a [serializer](../../configuring-persistence/serializers) and register the [event types](../../configuring-persistence/event-types).
 :::
 
 ## Bring your own event store

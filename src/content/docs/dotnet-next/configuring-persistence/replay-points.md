@@ -2,7 +2,7 @@
 title: "Replay points and snapshots"
 description: "Load a state without reading its whole stream"
 sidebar:
-  order: 3
+  order: 5
 ---
 
 To load a state, Eventuous reads its stream from the start. Most streams are short, so that's fast enough. For long streams, you can load the state from a **replay point**: an event that is enough to build the state without the events before it. There are two kinds:

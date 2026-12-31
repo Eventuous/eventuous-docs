@@ -62,3 +62,7 @@ Eventuous do's and dont's:
 - **Don't** use value objects in your domain events.
 
 The last point might require some elaboration. The `Value Object` pattern in DDD doesn't only require for those objects to be immutable and implement equality by value. The main attribute of a value object is that it must be _correct_. It means that you can try instantiating a value object with invalid arguments, but it will deny them. This characteristic along forbids value objects from being used in domain events, as events must be _unconditionally deserializable_. No matter what logic your current domain model has, events from the past are equally valid today. By bringing value objects to domain events you make them prone to failure when their validity rules change, which might prevent them from being deserialized. As a result, your aggregates won't be able to restore their state from previously persistent events and nothing will work.
+
+:::note
+With an [event map](../../configuring-persistence/event-maps), domain events aren't serialized, so they can use value objects. The rule then applies to the stored contracts. The map must still be able to convert every stored event, so a value object must accept all the values that were valid before.
+:::
