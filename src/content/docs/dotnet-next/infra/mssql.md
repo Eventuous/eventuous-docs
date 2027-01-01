@@ -60,7 +60,7 @@ builder.Services.AddEventuousSqlServer(
 );
 ```
 
-The `InitializeDatabase` setting tells Eventuous if it needs to create the schema. If you create the schema in a separate migration application, set this setting to `false`. If the schema cannot be found, and the `InitializeDatabase` setting is set to `false`, the application will fail to start.
+The `InitializeDatabase` setting tells Eventuous to create or upgrade the schema when the application starts. See [Database schema](#database-schema).
 
 Next, you need to register the SQL Server event store:
 
@@ -73,6 +73,49 @@ When that's done, Eventuous will use SQL Server for persistence in command servi
 :::note
 At this moment, the SQL Server event store implementation doesn't support stream truncation.
 :::
+
+## Database schema
+
+The database schema has a version, and Eventuous keeps it in the `SchemaVersions` table. When the application starts, one of these things happens:
+
+- With `InitializeDatabase` set to `true`, Eventuous creates the schema or upgrades it to the version that the application needs.
+- With `InitializeDatabase` set to `false`, which is the default, Eventuous only checks the version. If the database is older than the application needs, or has no version, the application stops with `SchemaVersionException`.
+
+To create or upgrade the schema from a deployment step, call `CreateSchema`:
+
+```csharp
+await new Schema("eventuous").CreateSchema(connectionString, log, cancellationToken);
+```
+
+It runs in one transaction and is safe to run every time. If several instances do it at once, they wait for each other. A database with a newer version isn't changed, and the application works with it.
+
+The check is part of `AddEventuousSqlServer`. If you create the store without it, call `CheckVersion` with the same arguments.
+
+To upgrade a database from 0.17 or earlier, see [Upgrading to 1.0](../../upgrading-to-1-0).
+
+### Permissions
+
+The login that creates or upgrades the schema needs to change the schema, and to read and add rows in `SchemaVersions`. A member of `db_owner` can do all of it.
+
+The `db_ddladmin` role isn't enough on its own: it can't create the schema for `dbo`, and it can't read or add rows. For a new database, an administrator can prepare the schema for such a login:
+
+```sql
+CREATE SCHEMA eventuous AUTHORIZATION dbo;
+GO
+GRANT SELECT, INSERT ON SCHEMA::eventuous TO [deploy_login];
+```
+
+This also lets the login read and add events. To avoid that, let an administrator run `CreateSchema` the first time, and then grant the permissions only on the version table:
+
+```sql
+GRANT SELECT, INSERT ON eventuous.SchemaVersions TO [deploy_login];
+```
+
+The application's user needs `SELECT` on `SchemaVersions` for the check. If a `db_owner` member created the schema, all users already have it. Otherwise, grant it:
+
+```sql
+GRANT SELECT ON eventuous.SchemaVersions TO [my_app_user];
+```
 
 ## Subscriptions
 
@@ -188,7 +231,7 @@ Tombstones are rows in the `Messages` table with the message type `$tombstone`, 
 
 Complete these steps before you set `GapHandlingTimeoutMs`:
 
-1. Create the `try_insert_tombstone` procedure. With `InitializeDatabase` set to `true`, Eventuous creates it when the application starts. If you manage the schema separately, replace `__schema__` with your schema name in [`9_TryInsertTombstone.sql`](https://github.com/Eventuous/eventuous/blob/dev/src/SqlServer/src/Eventuous.SqlServer/Scripts/9_TryInsertTombstone.sql) and run it. The tables don't change.
+1. [Create or upgrade the database schema](#database-schema), which adds the `try_insert_tombstone` procedure.
 2. Give the application's database user permission to run the procedure and to alter the `Messages` table. SQL Server requires `ALTER` for inserting a row at a specific global position.
 
 ```sql

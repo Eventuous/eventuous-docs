@@ -69,6 +69,28 @@ When that's done, Eventuous would persist aggregates in Postgres when you use th
 
 At this moment, the Postgres event store implementation doesn't support stream truncation.
 
+## Database schema
+
+The database schema has a version, and Eventuous keeps it in the `schema_versions` table. When the application starts, one of these things happens:
+
+- With `InitializeDatabase` set to `true`, Eventuous creates the schema or upgrades it to the version that the application needs.
+- With `InitializeDatabase` set to `false`, which is the default, Eventuous only checks the version. If the database is older than the application needs, or has no version, the application stops with `SchemaVersionException`.
+
+To create or upgrade the schema from a deployment step, call `CreateSchema`:
+
+```csharp
+await using var dataSource = NpgsqlDataSource.Create(connectionString);
+await new Schema("eventuous").CreateSchema(dataSource, log, cancellationToken);
+```
+
+It runs in one transaction and is safe to run every time. If several instances do it at once, they wait for each other. A database with a newer version isn't changed, and the application works with it.
+
+The check is part of `AddEventuousPostgres`. If you create the store without it, call `CheckVersion` with the same arguments.
+
+To upgrade a database from 0.17 or earlier, see [Upgrading to 1.0](../../upgrading-to-1-0).
+
+Set `InitializeDatabase` with the `initializeDatabase` parameter of `AddEventuousPostgres`, or in the configuration section that you pass to it. Eventuous connects with the registered `NpgsqlDataSource`, so its user must be able to change the schema if the option is on. For the check, the user needs `USAGE` on the schema and `SELECT` on `schema_versions`. All users get the second one when the schema is created.
+
 ## Subscriptions
 
 Eventuous supports two types of subscriptions to Postgres: global and stream. The global subscription is a catch-up subscription, which means that it reads all events from the beginning of the event log. The stream subscription is also a catch-up subscription, but it only reads events from a specific stream.
@@ -132,10 +154,6 @@ Each missing position gets its own attempt. `GapAgeThresholdMs` releases the gap
 Failed attempts are logged as warnings.
 
 Tombstones are rows in the `messages` table with the message type `$tombstone`, in the `__tombstones__` stream. Eventuous subscriptions don't pass them to event handlers. If you query the table directly, ignore these rows.
-
-### Updating the database functions
-
-Version 0.17 changes the `append_events` and `check_stream` functions to prevent concurrent appends from silently losing events. Deploy the updated functions alongside the application. With Eventuous-managed initialization, `AddEventuousPostgres(..., initializeDatabase: true)` runs the schema initializer. If database objects are managed separately, apply the matching 0.17 SQL scripts through that process; installing the NuGet package alone does not update the database functions.
 
 ### Projections
 
