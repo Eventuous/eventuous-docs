@@ -165,7 +165,7 @@ Subscription options for `StreamSubscription` are defined in `StreamSubscription
 | `IgnoreSystemEvents` | Set to true to ignore system events. Default is `true`.                                                                            |
 | `ConcurrencyLimit`   | Maximum number of events to be processed in parallel. Default is `1`.                                                              |
 
-:::info
+:::note
 At the bare minimum, you must define the stream name in the subscription options.
 :::
 

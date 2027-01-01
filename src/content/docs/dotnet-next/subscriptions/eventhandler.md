@@ -39,7 +39,7 @@ The outcome of events that were not acknowledged by the consumer depends on the 
 
 If you need to implement a custom handler, such as a projector to a relational database, you typically use the `EventHandler` abstraction provided by Eventuous. This abstraction allows you to register typed handlers for specific event types in a map, and the HandleEvent function is already implemented in the interface, which will call the registered handler or return Ignored if no handler is registered for a given event type.
 
-The `EventHandler` base class takes a [`TypeMapper`](../../persistence/serialisation#type-map) instance as a constructor argument. If a constructor argument is not provided, the default type mapper instance will be used. The `On<TEvent>` function uses the type mapper to check if the event type `TEvent` is registered in the type map, thus proactively causing the program to crash during startup if a handler is defined for an unregistered event type.
+The `EventHandler` base class takes a [`TypeMapper`](../../configuring-persistence/event-types) instance as a constructor argument. If a constructor argument is not provided, the default type mapper instance will be used. The `On<TEvent>` function uses the type mapper to check if the event type `TEvent` is registered in the type map, thus proactively causing the program to crash during startup if a handler is defined for an unregistered event type.
 
 As an example, consider a simple handler that prints *$$$ MONEY! You got USD 100!* to the console when it receives the `PaymentRegistered` event, where the event's paid amount property is 100 and its currency is USD.
 
@@ -85,6 +85,39 @@ public delegate Task<NpgsqlCommand> ProjectToPostgres<T>(
     NpgsqlConnection connection, 
     MessageConsumeContext<T> consumeContext)
     where T : class;
+```
+
+## Handling domain events
+
+If you store events with [event maps](../../configuring-persistence/event-maps), event handlers still get the stored contracts by default, and must handle every version. To get domain events instead, add the map to the subscription:
+
+```csharp title="BalanceProjection.cs"
+public class BalanceProjection : EventHandler {
+    public BalanceProjection() => On<Deposited>(ctx => UpdateBalance(ctx.Stream.GetId(), ctx.Message.Amount));
+}
+```
+
+```csharp title="Program.cs"
+builder.Services.AddSubscription<AllStreamSubscription, AllStreamSubscriptionOptions>(
+    "Balances",
+    builder => builder
+        .UseEventMap(AccountEvents.Map)
+        .AddEventHandler<BalanceProjection>()
+);
+```
+
+`BalanceProjection` now gets `Deposited` for both `DepositV1` and `DepositV2`. This is optional, and only affects subscriptions that call `UseEventMap`:
+
+- Call it once per map to use several maps. Two maps can't read the same stored contract, unless neither of them converts it.
+- An event that no map converts is handled unchanged.
+- A handler for a contract that the map converts, such as `On<DepositV1>`, is never called. A warning is logged when the handler is created.
+- Custom consume filters and the partition key function get the stored contracts.
+- A failed conversion is treated like a failed handler. It's counted in `eventuous.subscription.errors.count` with `EventMapFilter` as the event handler.
+
+The subscription doesn't start if the names of the stored contracts aren't registered. `AddPersistence` registers them. In an application without it, such as a separate projection service, do it before the host starts:
+
+```csharp
+AccountEvents.Map.RegisterTypes(TypeMap.Instance);
 ```
 
 ## Registering handlers

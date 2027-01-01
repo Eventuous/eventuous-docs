@@ -47,6 +47,12 @@
           }
         },
         {
+          "label": "Configuring Persistence",
+          "autogenerate": {
+            "directory": "configuring-persistence"
+          }
+        },
+        {
           "label": "Subscriptions",
           "autogenerate": {
             "directory": "subscriptions"

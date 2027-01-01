@@ -71,6 +71,10 @@ public class BookingService : CommandService<Booking, BookingState, BookingId> {
 `StreamNameMap.Register<TId>` is keyed by the **Id type**, not by the aggregate or state type. One registration per identity type applies wherever that identity is used.
 :::
 
+## Declared stream names
+
+You can also declare the stream name together with the stored event contracts, using `AddPersistence`. Both kinds of command services then use the same name, and you don't need to pass a `StreamNameMap` to them. See [Declaring persistence](../../configuring-persistence/declarations).
+
 ## Extracting identity from stream names
 
 In projections, you can extract the id from the stream name available in the consume context. For multi-tenant stream names with a separator, you can write a simple extension:
